@@ -77,42 +77,59 @@ and often fits the budget untouched.
 
 ## Measured results
 
+### On real photographs
+
+The 24 photos of the [Kodak test set](https://r0k.us/graphics/kodak/) (768×512),
+each compressed to four target sizes. "Reachable" counts the photos that could
+fill the target at all; the rest hit maximum quality first.
+
+| target | at or under | reachable | median size | median error | SSIM median (worst) | PSNR median |
+|---|---|---|---|---|---|---|
+| 25 KB | 24/24 | 24 | 24.7 KB | 1.3% | 0.903 (0.719) | 33.4 |
+| 50 KB | 24/24 | 24 | 49.1 KB | 1.8% | 0.947 (0.867) | 37.3 |
+| 100 KB | 24/24 | 21 | 97.2 KB | 2.3% | 0.981 (0.963) | 42.6 |
+| 200 KB | 24/24 | 1 | 135.8 KB | – | 0.989 (0.985) | 45.5 |
+
+**All 96 runs landed at or under target.** On the 70 reachable ones the output
+was a median 1.9% below the target (mean 2.6%, worst 10.4%). The 200 KB row
+mostly shows the quality ceiling, not targeting. Across all 96 runs the median
+was 25 encoder calls. The photos are not in this repository; download them and run
+`python benchmark.py --images <folder> --targets 25 50 100 200`.
+
+### On generated stress images
+
 `python benchmark.py` runs four 1200×1200 test images across five target sizes.
 
 | image | target | actual | error | SSIM | PSNR | vs PNG | encodes |
 |---|---|---|---|---|---|---|---|
-| gradient | 25 KB | 18.7 KB | −25.0% | 0.995 | 52.0 | 1.1x | 31 |
-| gradient | 50 KB | 48.3 KB | −3.4% | 0.998 | 57.3 | 0.4x | 24 |
-| edges/text | 25 KB | 23.5 KB | −6.1% | 0.999 | 48.7 | 0.3x | 31 |
-| high detail | 25 KB | 24.5 KB | −1.9% | 0.446 | 21.4 | 159.0x | 21 |
-| high detail | 50 KB | 48.6 KB | −2.9% | 0.476 | 21.6 | 80.2x | 30 |
-| high detail | 100 KB | 98.9 KB | −1.1% | 0.585 | 22.0 | 39.4x | 19 |
-| high detail | 200 KB | 198.1 KB | −1.0% | 0.705 | 23.1 | 19.7x | 23 |
-| high detail | 500 KB | 495.0 KB | −1.0% | 0.967 | 32.0 | 7.9x | 21 |
-| near-flat | 25 KB | 23.0 KB | −8.0% | 0.990 | 50.3 | 34.8x | 22 |
+| high detail | 25 KB | 24.5 KB | −1.9% | 0.446 | 21.4 | 159.3x | 25 |
+| high detail | 50 KB | 48.6 KB | −2.9% | 0.476 | 21.6 | 80.4x | 34 |
+| high detail | 100 KB | 98.9 KB | −1.1% | 0.585 | 22.0 | 39.5x | 21 |
+| high detail | 200 KB | 198.1 KB | −1.0% | 0.705 | 23.1 | 19.7x | 25 |
+| high detail | 500 KB | 495.0 KB | −1.0% | 0.967 | 32.0 | 7.9x | 23 |
+| near-flat | 25 KB | 23.0 KB | −8.0% | 0.990 | 50.3 | 34.8x | 26 |
 
-**Size-targeting error: median 2.4%, mean 5.5%. All 20 runs landed at or under
-target** — the point of a size budget is not to exceed it. Median SSIM 0.993,
-median 20 encoder calls per run.
+**All 20 runs landed at or under target**, with a median error of 1.5% (mean
+2.6%) on the six reachable ones above. Median SSIM 0.995, median 22 encoder
+calls per run.
 
 The "vs PNG" column compares against a lossless PNG of the same image, not
 against raw RGB bytes. That distinction matters: measuring against raw RGB is
-what let an earlier version of this table advertise 46x. Only 11 of the 20 runs
+what let an earlier version of this table advertise 46x. Only 10 of the 20 runs
 beat PNG at all — on synthetic gradients and glyph-like art, a lossless encoder
 is simply the better tool, and the benchmark now says so instead of hiding it
 behind an inflated baseline.
 
-Twelve of the twenty runs are omitted above because their target was
+Fourteen of the twenty runs are omitted above because their target was
 **unreachable**: at full resolution and maximum quality the encoder simply
-cannot produce more bytes. A near-flat image tops out at 23.9 KB, so asking for
+cannot produce more bytes. The gradient (22.0 KB) and edges/text (10.0 KB)
+images come out as lossless PNG at every target. A near-flat image tops out at 23.9 KB, so asking for
 500 KB cannot produce 500 KB. Those runs return the maximum-fidelity encoding
 available and the benchmark reports them separately rather than counting them
 as error. Undershooting there is a property of the image, not a miss.
 
-The test images are generated rather than photographed, and deliberately cover
-cases that stress a compressor differently. Size-targeting error transfers to
-real photographs; the absolute SSIM/PSNR figures are only meaningful relative
-to one another. The low SSIM on the high-detail image is expected — dense
+These images deliberately cover cases that stress a compressor differently, so
+their absolute SSIM/PSNR figures are only meaningful relative to one another. The low SSIM on the high-detail image is expected — dense
 high-frequency noise is what a lossy codec discards first.
 
 ### What changed, and what it bought
@@ -134,9 +151,9 @@ same test images and targets:
 | high detail @ 100 KB | 0.524 | 0.585 | +11.6% SSIM |
 | high detail @ 200 KB | 0.612 | 0.705 | +15.2% SSIM |
 | high detail @ 500 KB | 0.902 | 0.967 | +7.2% SSIM |
-| edges/text @ 100 KB | 0.988 @ 99.6 KB | 0.999 @ 23.5 KB | better, 4× smaller |
+| edges/text @ 100 KB | 0.988 @ 99.6 KB | 1.000 @ 10.0 KB | lossless, 10× smaller |
 | near-flat @ 100 KB | 0.990 @ 91.7 KB | 0.990 @ 23.9 KB | same, 3.8× smaller |
-| encoder calls per run | 69 | 17.6 | 3.9× fewer |
+| encoder calls per run (mean) | 69 | 20.4 | 3.4× fewer |
 
 The dependency footprint went with it: CatBoost, scikit-learn, joblib, pandas
 and matplotlib are all gone, along with a 3 MB committed model file.
