@@ -21,7 +21,7 @@ from app_shared import (
     vision_suggestion,
 )
 from pixelopt.vision import detect, draw, models, reason, segment
-from ui_components import compare_view, file_line, intro_cards, page_header, workbench
+from ui_components import compare_view, file_line, page_header, workbench
 
 # Vertical space this page needs around the result viewer: the file line, the
 # caption, the view switch, the viewer's toolbar, the note and the buttons.
@@ -45,29 +45,15 @@ status = models.availability()
 
 if st.session_state.get("objects_upload") is None:
     page_header(
-        eyebrow="Recognise, remove, predict",
-        title="Name what is in a photo. Take one thing out.",
-        subtitle=(
-            "PixelOpt lists what it sees, outlines the thing you pick, and fills the gap "
-            "two ways: from the surroundings, and with what a model predicts was behind it. "
-            "Everything runs on this computer."
-        ),
+        "Objects",
+        "List what is in a photo, then remove one object. The gap is filled from "
+        "the surrounding pixels or by a local diffusion model, whose fill is a "
+        "guess at what was there.",
     )
     upload_widget()
-    intro_cards([
-        ("name", ":material/label:", "Named, then outlined",
-         "A vision-language model lists what is in the photo. A segmentation model then "
-         "traces the exact outline of the one you choose."),
-        ("guess", ":material/psychology:", "A prediction, not a recovery",
-         "The camera never saw what was behind the object. The generated fill is one "
-         "plausible picture of it, and a different one each time you ask."),
-        ("baseline", ":material/compare:", "Measured against a baseline",
-         "Classical inpainting fills the same hole from its edges, so you can see what "
-         "the learned model adds and what it invents."),
-    ])
     if not status.installed:
         st.info("This page needs the optional vision libraries, which are not installed yet. "
-                "Upload an image for the setup steps.", icon=":material/extension:")
+                "Upload an image for the setup steps.")
     st.stop()
 
 uploaded = st.session_state["objects_upload"]
@@ -84,8 +70,7 @@ file_line(uploaded.name,
 if not status.installed:
     upload_widget()
     st.warning("The Objects page needs the optional vision libraries. Missing: "
-               + ", ".join(status.missing) + ". Install them into this environment, then reload.",
-               icon=":material/extension:")
+               + ", ".join(status.missing) + ". Install them into this environment, then reload.")
     st.code(SETUP, language="bash")
     st.stop()
 
@@ -100,7 +85,7 @@ with panel:
             scene = vision_scene(raw)
     except OSError as error:
         # Almost always the first-run download: no connection, or no disk space.
-        st.error(f"The naming model could not be loaded: {error}", icon=":material/error:")
+        st.error(f"The naming model could not be loaded: {error}")
         st.stop()
 
     extras = st.session_state.setdefault("objects_extra", {})
@@ -108,7 +93,7 @@ with panel:
         query = st.text_input("Find something else", placeholder="leaves",
                               help="Looks for a name that is not in the list, such as a part "
                                    "of something or a kind of surface.")
-        search = st.form_submit_button("Find", icon=":material/search:")
+        search = st.form_submit_button("Find")
     if search and detect.clean_name(query):
         with st.spinner("Looking for it…"):
             hits = vision_find(raw, detect.clean_name(query))
@@ -120,10 +105,10 @@ with panel:
             # The detector would rather box something than nothing, so a hit on
             # a place that is already listed is reported, not added.
             same = detect.already_listed(hits[0], listed)
-            st.caption(f":material/info: That points at **{same.name}**, which is already "
+            st.caption(f"That points at **{same.name}**, which is already "
                        "in the list.")
         else:
-            st.caption(":material/search_off: Nothing by that name was found in this image.")
+            st.caption("Nothing by that name was found in this image.")
 
     objects = detect.number(detect.merge([scene.objects, extras.get(key, [])]))
     names = [item.name for item in objects]
@@ -132,7 +117,7 @@ with panel:
                         key=f"objects_pick_{key}")
     else:
         pick = None
-        st.caption(":material/visibility_off: Nothing was recognised. Try the box above.")
+        st.caption("Nothing was recognised. Try the box above.")
 
 chosen = objects[names.index(pick)] if pick in names else None
 
@@ -166,19 +151,19 @@ if chosen is not None:
             if suggestion:
                 st.session_state[behind_key] = suggestion
             else:
-                st.caption(":material/help: The local model gave no usable answer. Type your own.")
+                st.caption("The local model gave no usable answer. Type your own.")
         behind = st.text_input(
             "What is behind it?", placeholder="bare branches against the sky", key=behind_key,
             help="The generated fill paints this. Leave it empty to continue the surroundings.",
         )
         if reader:
-            if st.button("Suggest", icon=":material/psychology:", key="objects_ask",
+            if st.button("Suggest", key="objects_ask",
                          help=f"Asks {reader}, running on this computer, what the object is "
                               "attached to or hiding. Takes up to half a minute."):
                 st.session_state["objects_suggest"] = behind_key
                 st.rerun()
         else:
-            st.caption(":material/info: Start Ollama with a vision model to have this "
+            st.caption("Start Ollama with a vision model to have this "
                        "suggested, or type your own.")
         if status.cuda:
             fill_model = st.segmented_control(
@@ -189,10 +174,10 @@ if chosen is not None:
                      "6 seconds with half the memory, but needs it spelled out: it paints "
                      "leaves back onto 'branches of a tree' and wants 'bare branches'.",
             ) or models.FILL_MODELS[0]
-        remove = st.button("Remove", type="primary", icon=":material/auto_fix_high:",
+        remove = st.button("Remove", type="primary",
                            key="objects_remove", width="stretch")
         if not status.cuda:
-            st.caption(":material/memory: No CUDA GPU was found, so only the classical fill "
+            st.caption("No CUDA GPU was found, so only the classical fill "
                        "is available.")
 
 jobs = st.session_state.setdefault("objects_job", {})
@@ -222,7 +207,7 @@ with result_col:
         picture = draw.overlay(image, objects, names.index(pick) if chosen is not None else None, mask)
         st.image(picture, width=min(width, int(PICTURE_MAX_HEIGHT * width / height)))
         if chosen is None:
-            st.caption(":material/touch_app: Pick something in the list to outline it.")
+            st.caption("Pick something in the list to outline it.")
         else:
             st.caption(f"**{chosen.name}** covers {segment.share(mask) * 100:.1f}% of the image, "
                        f"with its outline grown by {grow_px} px.")
@@ -243,7 +228,7 @@ with result_col:
                         f"{made['seconds']:.0f} s · “{job['prompt']}”. **A plausible guess, "
                         "not a recovery:** ask again and it changes.")
             except (RuntimeError, OSError) as error:
-                st.error(f"The generated fill did not run: {error}", icon=":material/error:")
+                st.error(f"The generated fill did not run: {error}")
 
         if result is not None:
             compare_view(
@@ -258,7 +243,7 @@ with result_col:
             st.caption(note)
             current = {"name": chosen.name, "box": chosen.box, "grow": grow_px} if chosen else {}
             if any(job[field] != current.get(field) for field in ("name", "box", "grow")):
-                st.caption(":material/history: The selection or outline has changed since this "
+                st.caption("The selection or outline has changed since this "
                            "result. Press Remove to update it.")
             stem = uploaded.name.rsplit(".", 1)[0]
             slug = re.sub(r"[^a-z0-9]+", "_", job["name"].lower()).strip("_") or "object"
@@ -267,9 +252,9 @@ with result_col:
                 st.download_button(
                     "Download PNG", data=lambda: png_bytes(Image.fromarray(result)),
                     file_name=f"{stem}_without_{slug}.png", mime="image/png",
-                    type="primary", icon=":material/download:", on_click="ignore",
+                    type="primary", on_click="ignore",
                 )
-                if view == "Generated" and st.button("Try another guess", icon=":material/casino:",
+                if view == "Generated" and st.button("Try another guess",
                                                      key="objects_reroll"):
                     job["seed"] += 1
                     st.rerun()

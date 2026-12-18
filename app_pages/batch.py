@@ -13,7 +13,6 @@ from pixelopt.enhance import PRESETS
 from pixelopt.forms import FORM_PRESETS
 from ui_components import (
     file_line,
-    intro_cards,
     metric_strip,
     page_header,
     thumbnail_url,
@@ -30,26 +29,12 @@ def upload_widget():
 
 if not st.session_state.get("batch_upload"):
     page_header(
-        eyebrow="Batch mode",
-        title="Many images. One download.",
-        subtitle=(
-            "Apply one set of settings to a whole folder. Every file is measured, a "
-            "broken upload never stops the run, and the ZIP holds exactly the bytes "
-            "the report describes."
-        ),
+        "Batch",
+        "Compress several images with the same settings and download them as a "
+        "ZIP with a CSV report. A file that cannot be read is listed in the "
+        "report and skipped.",
     )
     upload_widget()
-    intro_cards([
-        ("iso", ":material/shield:", "Failures stay isolated",
-         "A corrupt or unsupported file is recorded in the report and the rest "
-         "of the batch carries on."),
-        ("names", ":material/label:", "No silent overwrites",
-         "photo.png and photo.jpg would both become photo_pixelopt.jpg, so "
-         "every output gets a distinct name."),
-        ("zip", ":material/folder_zip:", "The bytes that were measured",
-         "The ZIP contains exactly the encodes whose sizes and SSIM appear in "
-         "report.csv — nothing is re-encoded on the way out."),
-    ])
     st.stop()
 
 files = st.session_state["batch_upload"]
@@ -80,7 +65,7 @@ with panel:
         fmt_choice = c1.selectbox("Encoder", ["Auto", "JPEG", "WebP", "PNG"], key="batch_fmt")
         enhancement = c2.selectbox("Enhancement", ["Auto", *sorted(PRESETS)], key="batch_enh",
                                    help="Auto is decided per image from its own noise level.")
-        st.caption(":material/verified: Files that already meet the goal are kept as they "
+        st.caption("Files that already meet the goal are kept as they "
                    "are, with their metadata (including GPS location) removed.")
         settings_signature = (mode, target_kb, min_ssim, fmt_choice, enhancement)
     else:
@@ -97,7 +82,7 @@ with panel:
                              "per image.")
     payloads = [(f.name, f.getvalue()) for f in files]
     run = st.button(f"Process {len(payloads)} image{'s' if len(payloads) != 1 else ''}",
-                    type="primary", icon=":material/play_arrow:", key="batch_run",
+                    type="primary", key="batch_run",
                     width="stretch")
 
 signature = (settings_signature, measure, tuple((n, fingerprint(r)) for n, r in payloads))
@@ -118,9 +103,9 @@ with result_col:
         def on_progress(done: int, total: int, item) -> None:
             progress.progress(done / total, text=f"{done} of {total} · {item.name}")
             ticker.caption(
-                (f":material/check_circle: {item.name} → {item.output_bytes / 1024:.1f} KB "
+                (f"{item.name} → {item.output_bytes / 1024:.1f} KB "
                  f"in {item.seconds:.1f}s")
-                if item.ok else f":material/error: {item.name} — {item.error}"
+                if item.ok else f"{item.name}: {item.error}"
             )
 
         items = run_batch(payloads, job, on_progress=on_progress)
@@ -134,11 +119,11 @@ with result_col:
 
     state = st.session_state.get("batch_state")
     if state is None:
-        st.info("Choose settings, then press Process.", icon=":material/touch_app:")
+        st.info("Choose settings, then press Process.")
         st.stop()
     if state["signature"] != signature:
-        st.caption(":material/history: The files or settings have changed since this run — "
-                   "press Process to update.")
+        st.caption("The files or settings have changed since this run. "
+                   "Press Process to update.")
 
     items = state["items"]
     ok = [item for item in items if item.ok]
@@ -166,18 +151,16 @@ with result_col:
              "suffix": "%", "text": "not measured" if not damages else None,
              "tone": tone(max(damages), 0.02, 0.15, higher_is_better=False) if damages else ""},
         ],
-        key="batch_metrics",
     )
 
     with st.container(horizontal=True, gap="small"):
         st.download_button(
             f"Download ZIP · {len(state['zip']) / 1024 / 1024:.2f} MB", data=state["zip"],
-            file_name="pixelopt_batch.zip", mime="application/zip", type="primary",
-            icon=":material/folder_zip:", disabled=not ok, on_click="ignore",
+            file_name="pixelopt_batch.zip", mime="application/zip", type="primary", disabled=not ok, on_click="ignore",
         )
         st.download_button("Report (CSV)", data=state["csv"], file_name="pixelopt_report.csv",
-                           mime="text/csv", icon=":material/table:", on_click="ignore")
-        if st.button("Clear results", icon=":material/delete_sweep:", key="batch_clear"):
+                           mime="text/csv", on_click="ignore")
+        if st.button("Clear results", key="batch_clear"):
             st.session_state.pop("batch_state", None)
             st.rerun()
 

@@ -26,7 +26,6 @@ from pixelopt.pipeline import knee_point
 from ui_components import (
     compare_view,
     file_line,
-    intro_cards,
     metric_strip,
     page_header,
     tone,
@@ -47,26 +46,11 @@ def upload_widget():
 
 if st.session_state.get("optimize_upload") is None:
     page_header(
-        eyebrow="Measured, not guessed",
-        title="Fit any image into a byte budget.",
-        subtitle=(
-            "PixelOpt picks the resolution, encoder and quality that look best "
-            "under your size limit, cleans up noise when it pays for itself, and "
-            "shows you exactly where quality was lost."
-        ),
+        "Optimize an image",
+        "Compress an image to a size limit. PixelOpt tries several resolutions, "
+        "formats and quality settings and keeps the result with the highest SSIM.",
     )
     upload_widget()
-    intro_cards([
-        ("res", ":material/straighten:", "Resolution from arithmetic",
-         "Downscaling by r leaves r²·N pixels, so the encoder works at bpp/r². "
-         "Solving for a workable rate gives r = √(bpp/0.55)."),
-        ("q", ":material/timeline:", "Quality by interpolation",
-         "File size is monotonic in the quality setting, so interpolating on "
-         "log-size finds the boundary in about three encodes."),
-        ("heat", ":material/blur_on:", "See where it lost",
-         "The damage heatmap shows local quality loss, so a ruined face on a "
-         "clean frame never hides behind a good average."),
-    ])
     st.stop()
 
 uploaded = st.session_state["optimize_upload"]
@@ -78,7 +62,7 @@ original_kb = len(raw) / 1024.0
 file_line(uploaded.name,
           f"{width} × {height} · {width * height / 1e6:.1f} MP · {original_kb:,.0f} KB")
 if has_transparency(Image.open(io.BytesIO(raw))):
-    st.caption(":material/texture: This image has transparency. The output is opaque, "
+    st.caption("This image has transparency. The output is opaque, "
                "so transparent areas are composited onto white.")
 
 panel, result_col = workbench("optimize")
@@ -104,9 +88,9 @@ with panel:
         bpp = target_kb * 1024 * 8 / max(width * height, 1)
         st.caption(
             f"**{bpp:.2f} bits per pixel** at this budget. "
-            + ("Above ~0.5 bpp, full resolution wins — only quality is tuned."
+            + ("Above about 0.5, full resolution is kept and only quality is tuned."
                if bpp >= 0.5 else
-               "Below ~0.35 bpp, downscaling first keeps more detail than it costs.")
+               "Below about 0.35, downscaling first keeps more detail than it costs.")
         )
     else:
         target_kb = None
@@ -133,15 +117,13 @@ with panel:
              "justifies it.",
     )
     if noise_level > 3.0:
-        st.caption(f":material/grain: Measured noise **{noise_level:.1f}** — "
-                   "denoising will free up bits for real detail.")
+        st.caption(f"Measured noise {noise_level:.1f}: high enough for Auto to denoise.")
     else:
-        st.caption(f":material/check_circle: Measured noise **{noise_level:.1f}** — "
-                   "clean enough to leave alone.")
+        st.caption(f"Measured noise {noise_level:.1f}: too low to need denoising.")
 
     settings = auto_enhancements(image) if enhance_choice == "Auto" else preset(enhance_choice)
 
-    with st.expander(":material/tune: Fine-tune enhancement"):
+    with st.expander("Fine-tune enhancement"):
         denoise = st.slider("Denoise", 0.0, 22.0, float(settings.denoise), 0.5)
         sharpen = st.slider("Sharpen", 0.0, 1.5, float(settings.sharpen), 0.05)
         contrast = st.slider("Contrast", 0.0, 5.0, float(settings.contrast), 0.1)
@@ -179,17 +161,15 @@ with result_col:
             ("Your original already fits, so it was kept as it is"
              if goal == "size" else
              "Your original is already the smallest file that meets the target, so it was kept")
-            + " — identical pixels, no second round of compression. "
+            + ". The pixels are identical. "
             + (f"{removed:,} bytes of metadata (EXIF, GPS location, comments) were removed."
                if removed else "It carried no metadata to remove."),
-            icon=":material/verified:",
         )
     elif goal == "quality" and not met:
         st.warning(
             f"No {fmt_choice if image_format else ''} encode reaches SSIM {min_ssim:.3f}; "
             "this is the closest it gets. Choose Auto to allow lossless PNG, which always "
             "meets the target.",
-            icon=":material/warning:",
         )
 
     metric_strip(
@@ -208,12 +188,11 @@ with result_col:
              "hint": f"{result['width']} × {result['height']} · "
                      f"resize {float(result['resize_factor']):.2f}×"},
         ],
-        key="optimize_metrics",
     )
 
     if result["enhanced"]:
         st.caption(
-            ":material/auto_fix_high: **Enhanced:** " + ", ".join(result["enhancement_steps"])
+            "**Enhanced:** " + ", ".join(result["enhancement_steps"])
             + f" · drift {float(result['drift_ssim']):.3f} from the original"
             + f" · noise {float(result['noise_before']):.1f} → {float(result['noise_after']):.1f}"
         )
@@ -239,31 +218,30 @@ with result_col:
             f"Download {result['format']} · {actual_kb:.1f} KB",
             data=result["raw_bytes"],
             file_name=f"{stem}_pixelopt.{result['extension']}",
-            mime=str(result["mime"]), type="primary", icon=":material/download:",
+            mime=str(result["mime"]), type="primary",
             on_click="ignore",
         )
         # A callable runs only when clicked, so the PNG is not encoded on
         # every rerun.
         st.download_button(
             "Reference (lossless PNG)", data=lambda: png_bytes(reference),
-            file_name=f"{stem}_reference.png", mime="image/png", icon=":material/image:",
+            file_name=f"{stem}_reference.png", mime="image/png",
             on_click="ignore",
         )
 
     curve_tab, detail_tab = st.tabs(
-        [":material/show_chart: Budget curve", ":material/info: Details"]
+        ["Budget curve", "Details"]
     )
 
     with curve_tab:
-        st.caption("Quality as a function of budget. Most images have an obvious knee, "
-                   "past which extra kilobytes buy almost nothing.")
+        st.caption("Quality at a range of file sizes. Past the knee, extra kilobytes add little.")
         # Streamlit computes hidden tabs too, so this is gated. st.stop() would
         # halt the whole page, so the body is conditional instead.
-        if st.button("Measure the curve", icon=":material/play_arrow:", key="run_curve"):
+        if st.button("Measure the curve", key="run_curve"):
             st.session_state["curve_done"] = True
         if not st.session_state.get("curve_done"):
             st.info("Runs a compression at each of eight budgets, so it takes a few "
-                    "seconds longer than a single encode.", icon=":material/timer:")
+                    "seconds longer than a single encode.")
         else:
             with st.spinner("Measuring quality across budgets…"):
                 ceiling = ceiling_kb(raw, settings, image_format)
@@ -276,16 +254,15 @@ with result_col:
             knee = knee_point(points)
             if len(reachable) < 2:
                 st.info(f"This image tops out at about {ceiling:.0f} KB at full resolution and "
-                        "maximum quality — there is no range of budgets worth plotting.",
-                        icon=":material/check_circle:")
+                        "maximum quality, so there is no range of budgets to plot.")
             else:
                 base = alt.Chart(reachable).encode(
                     x=alt.X("actual_kb:Q", title="File size (KB)"),
                     y=alt.Y("ssim:Q", title="Fidelity (SSIM)", scale=alt.Scale(zero=False, nice=True)),
                 )
                 chart = (
-                    base.mark_area(line={"strokeWidth": 2.5}, opacity=0.16, interpolate="monotone")
-                    + base.mark_point(size=90, filled=True).encode(tooltip=[
+                    base.mark_line(strokeWidth=1.5)
+                    + base.mark_point(size=40, filled=True).encode(tooltip=[
                         alt.Tooltip("actual_kb:Q", title="Size (KB)", format=".1f"),
                         alt.Tooltip("ssim:Q", title="SSIM", format=".4f"),
                         alt.Tooltip("format:N", title="Encoder"),
@@ -294,13 +271,12 @@ with result_col:
                 )
                 if knee is not None:
                     chart += alt.Chart(pd.DataFrame([knee])).mark_point(
-                        size=340, shape="diamond", filled=False, strokeWidth=2.5
+                        size=200, shape="circle", filled=False, strokeWidth=1.5
                     ).encode(x="actual_kb:Q", y="ssim:Q")
                 st.altair_chart(chart.properties(height=320).interactive(), width="stretch")
                 if knee is not None:
                     st.info(f"Best value near **{knee['actual_kb']:.0f} KB** ({knee['format']}, "
-                            f"SSIM {knee['ssim']:.4f}). The diamond marks it.",
-                            icon=":material/savings:")
+                            f"SSIM {knee['ssim']:.4f}). It is circled on the chart.")
 
     with detail_tab, st.container(key="po_numbers_optimize"):
         left, middle, right = st.columns(3, gap="medium")

@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from .types import Found
 
-# The app's chart colours, so the boxes belong to the same page.
+# Light enough for the dark label text, and distinct from each other.
 PALETTE = ((92, 200, 184), (245, 165, 36), (123, 156, 255),
            (255, 107, 107), (195, 155, 255), (126, 224, 122))
 TINT = (92, 200, 184)

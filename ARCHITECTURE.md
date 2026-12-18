@@ -123,10 +123,10 @@ how a photograph is meant to look, and that is not the tool's call.
 | `pixelopt/vision/models.py` | availability check, model loading, sharing the GPU |
 | `pixelopt/vision/evaluate.py` | score a fill against known pixels |
 | `pixelopt/vision/draw.py` | the labelled picture |
-| `app.py` | Streamlit entry point: page config, styling, top navigation |
+| `app.py` | Streamlit entry point: page config and top navigation |
 | `app_pages/` | the Optimize, Form photo, Batch and Objects pages |
 | `app_shared.py` | cached Streamlit helpers shared by pages, batch job factories |
-| `ui_components.py` | static page header, intro cards, workbench columns, count-up metric strip, range meter, slide/flicker/heatmap viewer |
+| `ui_components.py` | page header, two-column layout, result figures, range meter, slide/flicker/heatmap viewer |
 | `benchmark.py` | the compression measurements the README publishes |
 | `benchmark_vision.py` | the hide-and-restore measurement of the two fills |
 | `tests/test_compression.py` | compressor and loader tests |
@@ -241,14 +241,12 @@ These are load-bearing and easy to undo by accident:
   at 1440 × 900. Adding anything above a viewer means re-measuring it.
 
 Theming is in `.streamlit/config.toml` rather than injected CSS, so it
-applies to every element and survives upgrades. The background is a neutral
-mid-gray, not near-black, because of simultaneous contrast: the colour around
-an image changes how bright and contrasty it looks, and a near-black page
-makes compressed images look punchier than they are, which hides exactly the
-artefacts this app is for. Image editors default to gray for the same reason.
-The custom components read Streamlit's `--st-*` theme variables, so they
-follow the config. The remaining hand-written CSS is small: the header bar,
-intro-card hover, and monospaced figures in the Details tables.
+applies to every element and survives upgrades. Every surface is a pure gray because
+of simultaneous contrast: the colour around an image changes how it looks, so
+a tinted page would bias the comparison. The viewer itself sits on mid-gray,
+as image editors do. The two custom components read Streamlit's `--st-*` theme
+variables, so they follow the config. `st.html` cannot read those, so the
+result figures repeat three colours from it.
 
 ## The Objects page
 

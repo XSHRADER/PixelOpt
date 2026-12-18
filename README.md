@@ -183,9 +183,9 @@ and matplotlib are all gone, along with a 3 MB committed model file.
 - An Objects page that names what is in a photo, outlines the thing you pick and
   removes it, with a classical fill beside a locally generated prediction of
   what was behind it.
-- A Streamlit workbench — controls beside the result, on a mid-gray theme so
-  the surround does not change how compressed images look — plus a batch CLI
-  and a reproducible benchmark.
+- A Streamlit app with the controls beside the result, on neutral grays so the
+  page does not tint how images look. Also a batch CLI and a reproducible
+  benchmark.
 
 ## Quality target mode
 
@@ -374,11 +374,11 @@ fill is offered. Without Ollama, you type the description yourself.
 - `pixelopt/cli.py` — command-line entry point.
 - `pixelopt/vision/` — the Objects page's engine: naming, outlines, the two
   fills, the local-model client, model loading and scoring.
-- `app.py` — Streamlit entry point: theme, styling, top navigation.
+- `app.py` — Streamlit entry point: page config and top navigation.
 - `app_pages/` — the Optimize, Form photo, Batch and Objects pages.
 - `app_shared.py` — cached Streamlit helpers shared by the pages.
-- `ui_components.py` — page header, intro cards, workbench layout, count-up
-  metrics, range meter and the slide / flicker / heatmap comparison viewer
+- `ui_components.py` — page header, two-column layout, result figures,
+  range meter and the slide / flicker / heatmap comparison viewer
   (Components v2).
 - `benchmark.py` — reproducible measurements behind the compression table.
 - `benchmark_vision.py` — the hide-and-restore measurement of the two fills.
