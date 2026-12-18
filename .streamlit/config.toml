@@ -1,53 +1,37 @@
-# Neutral gray studio. The surround is a mid-dark gray rather than near-black
-# on purpose: the colour around an image changes how bright and contrasty it
-# looks (simultaneous contrast), so a near-black page makes compressed images
-# look punchier than they are and hides the artefacts this app exists to
-# show. Image editors default to a gray surround for the same reason.
-#
-# Native theming rather than injected CSS for colour and type: it applies to
-# every element and survives Streamlit upgrades. Contrast was measured:
-# Streamlit draws primary-button text in white, so the teal is dark enough for
-# 4.66:1, and links use a lighter teal at 8.1:1 against the page.
+# Light neutral page. Anything tinted around a photo shifts how its colours
+# look, so every surface is a pure gray and the comparison viewer sits on a
+# mid gray. The single blue is for controls only.
 
 [theme]
-base = "dark"
-primaryColor = "#1c8276"
-backgroundColor = "#1f2023"
-secondaryBackgroundColor = "#2a2b2f"
-codeBackgroundColor = "#2a2b2f"
-textColor = "#e8e8ea"
-linkColor = "#5cc8b8"
-borderColor = "#3a3c41"
-dataframeBorderColor = "#3a3c41"
-dataframeHeaderBackgroundColor = "#2a2b2f"
+base = "light"
+primaryColor = "#1f5c99"
+backgroundColor = "#f2f2f2"
+secondaryBackgroundColor = "#ffffff"
+codeBackgroundColor = "#ffffff"
+textColor = "#1c1c1c"
+linkColor = "#1f5c99"
+borderColor = "#c6c6c6"
+dataframeBorderColor = "#c6c6c6"
+dataframeHeaderBackgroundColor = "#e6e6e6"
 showWidgetBorder = true
-showSidebarBorder = false
-baseRadius = "6px"
-buttonRadius = "6px"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
-headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@500;600&display=swap"
-codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
-codeFontSize = "0.85rem"
+baseRadius = "2px"
+buttonRadius = "2px"
+# System fonts: the app works offline.
+font = "'Segoe UI', system-ui, sans-serif"
+headingFont = "'Segoe UI', system-ui, sans-serif"
+codeFont = "Consolas, Menlo, monospace"
 baseFontSize = 14
-baseFontWeight = 400
-headingFontSizes = ["32px", "22px", "17px", "15px", "14px", "12px"]
-headingFontWeights = [600, 600, 500, 500, 500, 500]
-linkUnderline = false
-chartCategoricalColors = ["#5cc8b8", "#7ee07a", "#f5a524", "#ff6b6b", "#7b9cff", "#c39bff", "#9a9ca3"]
+headingFontSizes = ["24px", "19px", "16px", "14px", "14px", "12px"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+chartCategoricalColors = ["#1f5c99", "#b3261e", "#8a5a00", "#3c7a3c", "#6b4c9a", "#5f5f5f"]
 
-# Status colours. "Good" is a yellow-green, well away from the teal accent,
-# so a status dot is never mistaken for the accent.
-greenColor = "#7ee07a"
-yellowColor = "#f5a524"
-orangeColor = "#ff9f43"
-redColor = "#ff6b6b"
-blueColor = "#7b9cff"
-violetColor = "#c39bff"
-
-[theme.sidebar]
-backgroundColor = "#1b1c1f"
-secondaryBackgroundColor = "#2a2b2f"
-borderColor = "#3a3c41"
+# Dark enough to read as text on the light page.
+greenColor = "#2e6b2e"
+yellowColor = "#8a5a00"
+redColor = "#b3261e"
 
 [server]
 maxUploadSize = 60
+
+[client]
+toolbarMode = "minimal"

@@ -47,13 +47,10 @@ class EmptyStates(unittest.TestCase):
                 self.assertFalse(app.exception, [e.value for e in app.exception])
                 self.assertEqual(len(app.get("file_uploader")), 1)
 
-    def test_header_has_no_ambient_motion(self):
+    def test_every_page_has_one_title(self):
         for name, page in PAGES.items():
             with self.subTest(page=name):
-                bodies = " ".join(e.proto.body for e in run_page(page).get("html"))
-                self.assertIn("po-title", bodies)
-                for removed in ("po-marquee", "po-grid", "po-glow", "po-rise"):
-                    self.assertNotIn(removed, bodies)
+                self.assertEqual(len(run_page(page).title), 1)
 
     def test_controls_wait_for_an_upload(self):
         # The control panel is part of the workbench, which needs a file.
@@ -63,6 +60,29 @@ class EmptyStates(unittest.TestCase):
                 self.assertEqual(len(app.slider), 0)
                 self.assertEqual(len(app.number_input), 0)
                 self.assertEqual(len(app.selectbox), 0)
+
+
+class Figures(unittest.TestCase):
+    def strip(self, *items) -> str:
+        def page(items):
+            from ui_components import metric_strip
+            metric_strip(items)
+
+        app = AppTest.from_function(page, args=(list(items),)).run()
+        self.assertFalse(app.exception)
+        return app.get("html")[0].proto.body
+
+    def test_values_are_formatted_and_escaped(self):
+        body = self.strip({"label": "Size", "value": 1234.56, "decimals": 1, "suffix": " KB",
+                           "hint": "<b>x</b>", "tone": "bad"})
+        self.assertIn('<dd class="po-bad">1,234.6 KB</dd>', body)
+        self.assertIn("&lt;b&gt;x&lt;/b&gt;", body)
+
+    def test_a_missing_measurement_is_not_shown_as_nan(self):
+        body = self.strip({"label": "A", "value": float("nan"), "text": "not measured"},
+                          {"label": "B", "value": float("nan")})
+        self.assertIn("<dd>not measured</dd>", body)
+        self.assertIn("<dd>–</dd>", body)
 
 
 class ReferenceDownload(unittest.TestCase):
