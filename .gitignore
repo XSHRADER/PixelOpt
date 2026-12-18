@@ -21,3 +21,6 @@ dist/
 # Sample images are rebuilt by samples/make_samples.py and samples/run_samples.py
 samples/inputs/
 samples/outputs/
+
+# Local editor tooling
+.claude/
