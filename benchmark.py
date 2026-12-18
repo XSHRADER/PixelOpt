@@ -23,12 +23,14 @@ end hides half the behaviour.
 Usage:
     python benchmark.py
     python benchmark.py --targets 100 200 500
+    python benchmark.py --images path/to/photos --targets 25 50 100 200
 """
 
 import argparse
 import io
 import statistics
 import time
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -94,7 +96,19 @@ def main() -> int:
         "--targets", type=float, nargs="+", default=[25, 50, 100, 200, 500],
         help="Target sizes in KB (default: 25 50 100 200 500)",
     )
+    parser.add_argument(
+        "--images", type=Path,
+        help="Folder of photos to use instead of the generated test images",
+    )
     args = parser.parse_args()
+
+    images = IMAGES
+    if args.images:
+        files = sorted(p for p in args.images.glob("*")
+                       if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"})
+        if not files:
+            parser.error(f"no images in {args.images}")
+        images = {p.stem: lambda p=p: np.asarray(Image.open(p).convert("RGB")) for p in files}
 
     compressor = AdaptiveImageCompressor()
     rows = []
@@ -103,11 +117,11 @@ def main() -> int:
         f"{'image':<13}{'target':>8}{'actual':>9}{'error':>9}"
         f"{'SSIM':>8}{'PSNR':>8}{'vs PNG':>8}{'enc':>5}{'time':>7}"
     )
-    print(f"\n{SIZE}x{SIZE} test images, {len(args.targets)} target sizes\n")
+    print(f"\n{len(images)} images, {len(args.targets)} target sizes\n")
     print(header)
     print("-" * len(header))
 
-    for name, make in IMAGES.items():
+    for name, make in images.items():
         array = make()
         # Compare against a lossless PNG, not raw RGB. Nobody stores raw RGB,
         # so measuring against it inflates every ratio several-fold.
@@ -150,6 +164,16 @@ def main() -> int:
     errors = [abs(r["error"]) for r in reachable]
     undershoot = [r for r in rows if r["actual"] <= r["target"]]
 
+    print()
+    for target in args.targets:
+        group = [r for r in rows if r["target"] == target]
+        print(
+            f"{target:>6.0f} KB: at or under {sum(r['actual'] <= target for r in group)}/{len(group)}  "
+            f"median size {statistics.median(r['actual'] for r in group):.1f} KB  "
+            f"SSIM median {statistics.median(r['ssim'] for r in group):.3f} "
+            f"min {min(r['ssim'] for r in group):.3f}  "
+            f"PSNR median {statistics.median(r['psnr'] for r in group):.1f}"
+        )
     print()
     if errors:
         print(
