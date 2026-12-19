@@ -13,7 +13,7 @@ The test images are generated, not photographs -- they cover the cases that
 stress a compressor differently (smooth gradients, hard edges and text-like
 glyphs, dense high-frequency detail, near-flat colour). Size-targeting error
 transfers to real photos; the absolute SSIM/PSNR figures are only meaningful
-relative to each other, and the README says so.
+relative to each other.
 
 The default targets deliberately span the resolution crossover: at 1200x1200
 a 25 KB budget is 0.14 bits per pixel, where downscaling first wins, while

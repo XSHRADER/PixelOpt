@@ -28,7 +28,7 @@ r = min(1.0, sqrt(bpp / BPP_TARGET))        BPP_TARGET = 0.55
 starts producing detail. Below roughly 0.35 bpp, downscaling first preserves
 more real information than the lost resolution costs; above roughly 0.5 bpp,
 full resolution always wins. The constant is a corpus-wide average, not a
-per-image optimum — see *Known limitations*.
+per-image optimum; see *Known limitations*.
 
 `seed_resize()` in `pixelopt/adaptive_compressor.py`.
 
@@ -53,7 +53,7 @@ neighbours **and full resolution** in every enabled format, and ranks the
 survivors by SSIM.
 
 Full resolution is always included because the rule assumes the image needs
-0.55 bpp — an easily compressed one needs far less and often fits the budget
+0.55 bpp. An easily compressed one needs far less and often fits the budget
 untouched. Testing it anyway lifted a glyph-like test image from 0.956 to 0.999
 SSIM *and* produced a smaller file, for two extra encodes.
 
@@ -61,7 +61,7 @@ Ranking is by measured quality rather than by file size because "largest file
 under the budget" is not the same thing as "best-looking file under the budget".
 On a high-detail image at a 150 KB budget, those two criteria differ by 9% SSIM.
 
-## Two subtleties worth knowing before you change the ranking
+## Ranking
 
 **The proxy flatters downscaling.** Full-resolution SSIM costs ~3.8 s on a 12 MP
 image, so candidates are scored against a size-capped grayscale proxy of the
@@ -73,7 +73,7 @@ tolerance band, prefer resolution, then fewer bytes.
 
 **The winner's reported metrics are not the ranking score.** Ranking uses the
 proxy; the returned `ssim`/`psnr`/`mse` are measured once, at full resolution,
-on the winner. Do not conflate them.
+on the winner.
 
 ## The enhancement stage, and the reference split
 
@@ -84,8 +84,7 @@ the metric punish the enhancement and the search fight it, so `pipeline.py`
 splits it: **fidelity** is `SSIM(reference, output)` and **drift** is
 `SSIM(original, reference)`.
 
-This is the single most important thing to understand before extending the
-tool. Any new operation that alters pixels belongs before the compressor and
+Any new operation that alters pixels belongs before the compressor and
 is accounted for in drift, not fidelity.
 
 Two operations change how many bits the image needs, which is why they are
@@ -151,19 +150,19 @@ compress(image, target_kb, image_format)
   └── compute_quality_metrics()     SSIM / PSNR / MSE on the winner, full resolution
 ```
 
-## Design decisions and their reasons
+## Design decisions
 
 **Why no machine-learning model.** There was one: a CatBoost regressor
 predicting resize factor and quality. It was removed because it could not affect
-the output — the old search explored the whole grid regardless of the prediction
+the output: the old search explored the whole grid regardless of the prediction
 and ranked by a criterion that never referenced it, so three different
 predictions produced byte-identical files. Measured against the bpp rule, a
 perfect resize predictor had roughly 1.5% SSIM of headroom to offer, which does
 not pay for a training corpus, a labelling run and a 3 MB artefact. Feature
-extraction alone cost 1.75 s on a 12 MP image — ten times the entire search it
+extraction alone cost 1.75 s on a 12 MP image, ten times the entire search it
 would have replaced.
 
-If you want to revisit this, the honest experiment is to measure the oracle-vs-rule
+If you want to revisit this, measure the oracle-vs-rule
 gap on a few hundred **real photographs** first. Synthetic images will teach a
 model the generator.
 
@@ -183,10 +182,10 @@ The exact measured byte string is now what leaves the process.
 
 ## Launching
 
-`launch.py` takes a fresh clone to a running app in five stages — preflight,
-environment, dependencies, self-test, launch — and stops at the first failure
+`launch.py` takes a fresh clone to a running app in five stages (preflight,
+environment, dependencies, self-test, launch) and stops at the first failure
 with the reason and a log tail. It uses only the standard library, because it
-has to run before anything is installed. Decisions worth knowing:
+has to run before anything is installed.
 
 - **Installs are keyed on a hash** of `requirements.txt` and `pyproject.toml`,
   stored in `.venv/.pixelopt-deps.sha256`, plus an import probe. A normal
@@ -209,8 +208,6 @@ has to run before anything is installed. Decisions worth knowing:
   entry on Linux. It launches without a browser and without the self-test.
 
 ## Notes on the Streamlit app
-
-These are load-bearing and easy to undo by accident:
 
 - **The comparison component must be able to zoom.** At fit-to-screen a 200 KB
   and a 500 KB encode of the same photo are indistinguishable; the artefacts
@@ -270,7 +267,7 @@ upload
         └── composite()              through the mask; outside pixels are the input's
 ```
 
-### Decisions and their reasons
+### Design decisions
 
 **Why nothing heavy is imported until a model runs.** `torch`, `transformers`
 and `diffusers` are imported inside the functions that load or run a model,
@@ -330,7 +327,7 @@ branches". Negations are ruled out in the prompt because an image model
 paints the noun it is given: "a tree without leaves" gets leaves. SD 1.5 is
 more literal still and needs "bare" spelled out, which the page's help says.
 
-### Measured, not assumed
+### Results
 
 `benchmark_vision.py` hides regions whose true pixels are known and scores
 both fills inside the hole (`evaluate.score`). The generated fill won four of
